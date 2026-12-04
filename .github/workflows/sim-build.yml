@@ -1,0 +1,89 @@
+name: Simulator build
+
+# Builds Telegram for the iOS simulator (debug_sim_arm64) on a free GitHub macOS runner
+# and uploads Telegram.ipa as an artifact. No Apple account or codesigning is needed.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ 'concept/**' ]
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 360
+
+    steps:
+      - name: Show the machine
+        run: |
+          sw_vers
+          sysctl -n hw.ncpu hw.memsize
+          df -h /
+          ls /Applications | grep -i xcode || true
+
+      - name: Free disk space
+        run: |
+          sudo rm -rf ~/Library/Android /usr/local/share/dotnet ~/.dotnet /usr/local/lib/node_modules \
+            /opt/hostedtoolcache/* ~/.ghcup /usr/local/share/powershell || true
+          df -h /
+
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          submodules: false
+
+      - name: Fetch submodules
+        run: |
+          set -x
+          git submodule init
+          # tgcalls is listed with a relative URL (../tgcalls.git), which points nowhere from a fork.
+          git config submodule.submodules/TgVoipWebrtc/tgcalls.url https://github.com/TelegramMessenger/tgcalls.git
+          git submodule update --recursive --depth 1 -j 8 || git submodule update --recursive -j 8
+          df -h /
+
+      - name: Select Xcode
+        run: |
+          WANT=$(python3 -c 'import json;print(json.load(open("versions.json"))["xcode"])')
+          echo "versions.json wants Xcode $WANT"
+          if [ -d "/Applications/Xcode_$WANT.app" ]; then
+            X="/Applications/Xcode_$WANT.app"
+          else
+            X=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | sort -V | tail -1)
+          fi
+          if [ -z "$X" ]; then
+            echo "::error::No Xcode 27 on this runner. Available:"; ls /Applications; exit 1
+          fi
+          echo "Using $X"
+          sudo xcode-select -s "$X/Contents/Developer"
+          xcodebuild -version
+          # Remove the other Xcodes to free disk space for the build.
+          for other in /Applications/Xcode*.app; do
+            if [ "$other" != "$X" ] && [ ! -L "$other" ]; then sudo rm -rf "$other"; fi
+          done
+          df -h /
+
+      - name: Build the app for the simulator
+        run: |
+          set -x
+          python3 build-system/Make/ImportCertificates.py --path build-system/fake-codesigning/certs
+          python3 -u build-system/Make/Make.py \
+            --overrideXcodeVersion \
+            --cacheDir="$HOME/telegram-bazel-cache" \
+            build \
+            --configurationPath=build-system/appstore-configuration.json \
+            --codesigningInformationPath=build-system/fake-codesigning \
+            --configuration=debug_sim_arm64 \
+            --buildNumber=100001 \
+            --outputBuildArtifactsPath=build/artifacts
+
+      - name: Disk usage after build
+        if: always()
+        run: df -h /
+
+      - name: Upload simulator build
+        uses: actions/upload-artifact@v4
+        with:
+          name: Telegram-simulator
+          path: build/artifacts/Telegram.ipa
+          if-no-files-found: error
+          retention-days: 30
