@@ -1,9 +1,7 @@
 name: CI
 
 on:
-  push:
-    branches: [ master ]
-
+  # Upstream's release build; manual only in this fork (it needs a runner label that no longer exists).
   workflow_dispatch:
 
 jobs:
