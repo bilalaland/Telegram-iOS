@@ -65,6 +65,9 @@ jobs:
       - name: Build the app for the simulator
         run: |
           set -x
+          # The simulator needs no provisioning profiles, and the fake ones in the repo have expired.
+          # Make.py's build command has no switch for this, so pass the Bazel flag through ~/.bazelrc.
+          echo 'build --//Telegram:disableProvisioningProfiles' >> ~/.bazelrc
           python3 build-system/Make/ImportCertificates.py --path build-system/fake-codesigning/certs
           python3 -u build-system/Make/Make.py \
             --overrideXcodeVersion \
