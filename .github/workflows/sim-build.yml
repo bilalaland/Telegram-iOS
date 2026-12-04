@@ -62,7 +62,18 @@ jobs:
           done
           df -h /
 
+      # Reuse what earlier runs compiled: Bazel's disk cache, kept in GitHub's Actions cache.
+      - name: Restore build cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/telegram-bazel-cache
+          key: bazel-sim-${{ github.sha }}-${{ github.run_id }}
+          restore-keys: |
+            bazel-sim-
+
       - name: Build the app for the simulator
+        # Leaves time for the cache to be saved even if the build runs long.
+        timeout-minutes: 320
         run: |
           set -x
           # The simulator needs no provisioning profiles, and the fake ones in the repo have expired.
@@ -81,7 +92,35 @@ jobs:
 
       - name: Disk usage after build
         if: always()
-        run: df -h /
+        run: |
+          df -h /
+          du -sh ~/telegram-bazel-cache || true
+
+      # GitHub keeps about 10 GB of cache per repository. Above that, drop the largest files first:
+      # those are mostly linked outputs, which are quick to redo, while the many compiled modules stay.
+      - name: Trim build cache
+        if: always()
+        run: |
+          LIMIT_KB=$((22 * 1024 * 1024))
+          DIR=~/telegram-bazel-cache
+          [ -d "$DIR" ] || exit 0
+          SIZE=$(du -sk "$DIR" | cut -f1)
+          echo "cache: $((SIZE / 1024)) MB"
+          if [ "$SIZE" -gt "$LIMIT_KB" ]; then
+            find "$DIR" -type f -print0 | xargs -0 stat -f '%z %N' | sort -rn | while read -r bytes path; do
+              [ "$SIZE" -le "$LIMIT_KB" ] && break
+              rm -f "$path"
+              SIZE=$((SIZE - bytes / 1024))
+            done
+            echo "trimmed to: $(du -sh "$DIR" | cut -f1)"
+          fi
+
+      - name: Save build cache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: ~/telegram-bazel-cache
+          key: bazel-sim-${{ github.sha }}-${{ github.run_id }}
 
       - name: Upload simulator build
         uses: actions/upload-artifact@v4
