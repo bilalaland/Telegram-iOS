@@ -227,7 +227,11 @@ def main():
         time.sleep(0.6)
         for _ in range(5):
             s.axe("key", "42", check=False)  # Delete
-        s.type(phone)
+        s.type(phone[:3])
+        number = s.find("Phone number", contains=False)
+        if number:
+            s.tap_xy(number["x"] + number["w"] / 2, number["y"] + number["h"] / 2)
+        s.type(phone[3:])
         time.sleep(1)
         for el in s.elements():
             if el["type"] == "TextField":
@@ -242,8 +246,15 @@ def main():
         time.sleep(3)
         s.dismiss_alerts()
         s.snap("00 Login", "04 Code", dark=False)
-        s.type(code)
+        # Press the on-screen keypad, checking that digits land, then the last one submits.
+        for i, digit in enumerate(code):
+            s.tap(digit, timeout=5, types=["Button"])
+            time.sleep(0.4)
+            if i == len(code) - 2:
+                s.png(os.path.join(s.debug, "03b-code-before-last-digit.png"))
         time.sleep(6)
+        texts = [e["label"] for e in s.elements() if e["type"] in ("StaticText", "Heading") and e["label"]]
+        print("  after code:", texts[:8])
     s.step("code", code_entry)
 
     def sign_up():
