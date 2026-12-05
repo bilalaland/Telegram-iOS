@@ -214,10 +214,24 @@ def main():
     def phone_entry():
         s.dismiss_alerts()
         field = s.wait("Phone Number", "Your phone number", timeout=20, contains=True)
-        if field:
-            s.tap_xy(field["x"] + field["w"] / 2, field["y"] + field["h"] / 2)
         s.snap("00 Login", "02 Phone number", dark=False)
+        # The country code defaults to the device region (+1). Clear it and type the whole number there:
+        # the app splits off the 999 test code and moves the rest into the number field.
+        code_field = s.find("Country Code", contains=True)
+        if code_field:
+            s.tap_xy(code_field["x"] + code_field["w"] / 2, code_field["y"] + code_field["h"] / 2)
+        elif field:
+            s.tap_xy(40, field["y"] + field["h"] / 2)
+        else:
+            s.tap_xy(40, 318)
+        time.sleep(0.6)
+        for _ in range(5):
+            s.axe("key", "42", check=False)  # Delete
         s.type(phone)
+        time.sleep(1)
+        for el in s.elements():
+            if el["type"] == "TextField":
+                print(f"  field {el['label']!r} = {el['value']!r}")
         time.sleep(1)
         s.snap("00 Login", "03 Phone number filled", dark=False)
         if not s.tap("Next", "Continue", timeout=4, optional=True):
