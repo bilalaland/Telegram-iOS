@@ -1,0 +1,512 @@
+[
+ {
+  "label": "Telegram",
+  "value": "",
+  "id": "",
+  "type": "Application",
+  "x": 0,
+  "y": 0,
+  "w": 402,
+  "h": 874
+ },
+ {
+  "label": "",
+  "value": "",
+  "id": "",
+  "type": "Group",
+  "x": 0,
+  "y": 0,
+  "w": 402,
+  "h": 874
+ },
+ {
+  "label": "",
+  "value": "",
+  "id": "",
+  "type": "ScrollArea",
+  "x": 0,
+  "y": 0,
+  "w": 402,
+  "h": 54
+ },
+ {
+  "label": "",
+  "value": "",
+  "id": "",
+  "type": "Group",
+  "x": 0,
+  "y": 0,
+  "w": 402,
+  "h": 54
+ },
+ {
+  "label": "",
+  "value": "",
+  "id": "",
+  "type": "Group",
+  "x": 0,
+  "y": 0,
+  "w": 402,
+  "h": 54
+ },
+ {
+  "label": "",
+  "value": "",
+  "id": "",
+  "type": "Group",
+  "x": 0,
+  "y": 0,
+  "w": 402,
+  "h": 54
+ },
+ {
+  "label": "Horizontal scroll bar, 1 page",
+  "value": "0%",
+  "id": "",
+  "type": "Slider",
+  "x": 0,
+  "y": -30,
+  "w": 402,
+  "h": 27
+ },
+ {
+  "label": "",
+  "value": "",
+  "id": "",
+  "type": "Group",
+  "x": 3,
+  "y": -6,
+  "w": 393,
+  "h": 3
+ },
+ {
+  "label": "Vertical scroll bar, 20 pages",
+  "value": "100%",
+  "id": "",
+  "type": "Slider",
+  "x": 369,
+  "y": 48,
+  "w": 30,
+  "h": 6
+ },
+ {
+  "label": "",
+  "value": "",
+  "id": "",
+  "type": "Group",
+  "x": 396,
+  "y": 15,
+  "w": 3,
+  "h": 36
+ },
+ {
+  "label": "Vertical scroll bar, 20 pages",
+  "value": "100%",
+  "id": "",
+  "type": "Slider",
+  "x": 369,
+  "y": 48,
+  "w": 30,
+  "h": 6
+ },
+ {
+  "label": "",
+  "value": "",
+  "id": "",
+  "type": "Group",
+  "x": 396,
+  "y": 15,
+  "w": 3,
+  "h": 36
+ },
+ {
+  "label": "Horizontal scroll bar, 1 page",
+  "value": "0%",
+  "id": "",
+  "type": "Slider",
+  "x": 0,
+  "y": -30,
+  "w": 402,
+  "h": 27
+ },
+ {
+  "label": "",
+  "value": "",
+  "id": "",
+  "type": "Group",
+  "x": 3,
+  "y": -6,
+  "w": 393,
+  "h": 3
+ },
+ {
+  "label": "",
+  "value": "",
+  "id": "",
+  "type": "Group",
+  "x": 0,
+  "y": 0,
+  "w": 402,
+  "h": 874
+ },
+ {
+  "label": "",
+  "value": "",
+  "id": "",
+  "type": "Group",
+  "x": 0,
+  "y": 0,
+  "w": 402,
+  "h": 874
+ },
+ {
+  "label": "",
+  "value": "",
+  "id": "",
+  "type": "Group",
+  "x": 0,
+  "y": 0,
+  "w": 402,
+  "h": 874
+ },
+ {
+  "label": "",
+  "value": "",
+  "id": "",
+  "type": "Group",
+  "x": 0,
+  "y": 0,
+  "w": 402,
+  "h": 874
+ },
+ {
+  "label": "",
+  "value": "",
+  "id": "",
+  "type": "ScrollArea",
+  "x": 0,
+  "y": -1,
+  "w": 402,
+  "h": 1
+ },
+ {
+  "label": "Horizontal scroll bar, 1 page",
+  "value": "0%",
+  "id": "",
+  "type": "Slider",
+  "x": 0,
+  "y": -3.5,
+  "w": 402,
+  "h": 0.5
+ },
+ {
+  "label": "",
+  "value": "",
+  "id": "",
+  "type": "Group",
+  "x": 3,
+  "y": -6,
+  "w": 393,
+  "h": 3
+ },
+ {
+  "label": "Vertical scroll bar, 1,001 pages",
+  "value": "100%",
+  "id": "",
+  "type": "Slider",
+  "x": 369,
+  "y": 0,
+  "w": 30,
+  "h": 61
+ },
+ {
+  "label": "",
+  "value": "",
+  "id": "",
+  "type": "Group",
+  "x": 396,
+  "y": -39,
+  "w": 3,
+  "h": 36
+ },
+ {
+  "label": "Vertical scroll bar, 1,001 pages",
+  "value": "100%",
+  "id": "",
+  "type": "Slider",
+  "x": 369,
+  "y": 0,
+  "w": 30,
+  "h": 61
+ },
+ {
+  "label": "",
+  "value": "",
+  "id": "",
+  "type": "Group",
+  "x": 396,
+  "y": -39,
+  "w": 3,
+  "h": 36
+ },
+ {
+  "label": "Horizontal scroll bar, 1 page",
+  "value": "0%",
+  "id": "",
+  "type": "Slider",
+  "x": 0,
+  "y": -3.5,
+  "w": 402,
+  "h": 0.5
+ },
+ {
+  "label": "",
+  "value": "",
+  "id": "",
+  "type": "Group",
+  "x": 3,
+  "y": -6,
+  "w": 393,
+  "h": 3
+ },
+ {
+  "label": "",
+  "value": "",
+  "id": "",
+  "type": "Group",
+  "x": 0,
+  "y": 0,
+  "w": 402,
+  "h": 874
+ },
+ {
+  "label": "",
+  "value": "",
+  "id": "",
+  "type": "Group",
+  "x": 0,
+  "y": 0,
+  "w": 402,
+  "h": 874
+ },
+ {
+  "label": "",
+  "value": "",
+  "id": "",
+  "type": "Group",
+  "x": 0,
+  "y": 0,
+  "w": 402,
+  "h": 40
+ },
+ {
+  "label": "",
+  "value": "",
+  "id": "",
+  "type": "Group",
+  "x": 0,
+  "y": 0,
+  "w": 402,
+  "h": 874
+ },
+ {
+  "label": "",
+  "value": "",
+  "id": "",
+  "type": "ScrollArea",
+  "x": 0,
+  "y": 0,
+  "w": 402,
+  "h": 874
+ },
+ {
+  "label": "",
+  "value": "",
+  "id": "",
+  "type": "Group",
+  "x": 0,
+  "y": 0,
+  "w": 402,
+  "h": 874
+ },
+ {
+  "label": "",
+  "value": "",
+  "id": "",
+  "type": "Group",
+  "x": 0,
+  "y": 0,
+  "w": 402,
+  "h": 102
+ },
+ {
+  "label": "",
+  "value": "",
+  "id": "",
+  "type": "Group",
+  "x": 0,
+  "y": 0,
+  "w": 402,
+  "h": 874
+ },
+ {
+  "label": "",
+  "value": "",
+  "id": "",
+  "type": "ScrollArea",
+  "x": 0,
+  "y": 20,
+  "w": 402,
+  "h": 854
+ },
+ {
+  "label": "",
+  "value": "",
+  "id": "",
+  "type": "Group",
+  "x": 0,
+  "y": 350,
+  "w": 402,
+  "h": 150
+ },
+ {
+  "label": "Telegram",
+  "value": "",
+  "id": "",
+  "type": "Heading",
+  "x": 0,
+  "y": 350,
+  "w": 402,
+  "h": 72
+ },
+ {
+  "label": "The world's fastest messaging app. It is free and secure.",
+  "value": "",
+  "id": "",
+  "type": "StaticText",
+  "x": 0,
+  "y": 375,
+  "w": 402,
+  "h": 133
+ },
+ {
+  "label": "Page",
+  "value": "1 of 6",
+  "id": "",
+  "type": "Slider",
+  "x": 0,
+  "y": 490,
+  "w": 402,
+  "h": 12
+ },
+ {
+  "label": "Vertical scroll bar, 1 page",
+  "value": "0%",
+  "id": "",
+  "type": "Slider",
+  "x": 369,
+  "y": 62,
+  "w": 30,
+  "h": 750
+ },
+ {
+  "label": "",
+  "value": "",
+  "id": "",
+  "type": "Group",
+  "x": 396,
+  "y": 802,
+  "w": 3,
+  "h": 7
+ },
+ {
+  "label": "Horizontal scroll bar, 1 page",
+  "value": "0%",
+  "id": "",
+  "type": "Slider",
+  "x": 62,
+  "y": 841,
+  "w": 278,
+  "h": 30
+ },
+ {
+  "label": "",
+  "value": "",
+  "id": "",
+  "type": "Group",
+  "x": 330,
+  "y": 868,
+  "w": 7,
+  "h": 3
+ },
+ {
+  "label": "Vertical scroll bar, 1 page",
+  "value": "0%",
+  "id": "",
+  "type": "Slider",
+  "x": 369,
+  "y": 62,
+  "w": 30,
+  "h": 750
+ },
+ {
+  "label": "",
+  "value": "",
+  "id": "",
+  "type": "Group",
+  "x": 396,
+  "y": 802,
+  "w": 3,
+  "h": 7
+ },
+ {
+  "label": "Horizontal scroll bar, 1 page",
+  "value": "0%",
+  "id": "",
+  "type": "Slider",
+  "x": 62,
+  "y": 841,
+  "w": 278,
+  "h": 30
+ },
+ {
+  "label": "",
+  "value": "",
+  "id": "",
+  "type": "Group",
+  "x": 330,
+  "y": 868,
+  "w": 7,
+  "h": 3
+ },
+ {
+  "label": "Start Messaging",
+  "value": "",
+  "id": "Auth.Welcome.StartButton",
+  "type": "Button",
+  "x": 24,
+  "y": 779,
+  "w": 354,
+  "h": 50
+ },
+ {
+  "label": "",
+  "value": "",
+  "id": "",
+  "type": "Group",
+  "x": 0,
+  "y": 0,
+  "w": 402,
+  "h": 874
+ },
+ {
+  "label": "",
+  "value": "",
+  "id": "",
+  "type": "Group",
+  "x": 0,
+  "y": 0,
+  "w": 402,
+  "h": 874
+ }
+]
