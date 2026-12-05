@@ -81,13 +81,8 @@ jobs:
           LIVE_KEY=$(openssl rand -hex 24)
           LIVE_KEY="$LIVE_KEY" nohup node server.mjs > server.log 2>&1 &
           sleep 3
-          nohup cloudflared tunnel --no-autoupdate --url http://localhost:3000 > tunnel.log 2>&1 &
-          for i in $(seq 1 60); do
-            URL=$(grep -o 'https://[a-z0-9-]*\.trycloudflare\.com' tunnel.log | head -1)
-            [ -n "$URL" ] && break
-            sleep 2
-          done
-          [ -n "$URL" ] || { cat tunnel.log; exit 1; }
+          URL=$(bash tunnel.sh tunnel.log) || exit 1
+          echo "tunnel up"
           # Wait until the tunnel answers before publishing the link.
           for i in $(seq 1 30); do
             CODE=$(curl -s -o /dev/null -w '%{http_code}' "$URL/" || true)
@@ -111,7 +106,7 @@ jobs:
           END=$(( $(date +%s) + 60 * ${{ inputs.minutes }} ))
           while [ "$(date +%s)" -lt "$END" ]; do
             sleep 60
-            pgrep -f cloudflared > /dev/null || { echo "tunnel stopped"; tail -20 tools/live/tunnel.log; exit 1; }
+            pgrep -f "cloudflared|localhost.run|pinggy" > /dev/null || { echo "tunnel stopped"; tail -20 tools/live/tunnel.log; exit 1; }
           done
 
       - name: Logs

@@ -19,7 +19,14 @@ function hasKey(req) {
   return cookies.simk === KEY;
 }
 
+// Tunnels end TLS for us; tell serve-sim so its stream and control sockets use https/wss.
+function markHttps(req) {
+  const host = (req.headers.host || "").split(":")[0];
+  if (host !== "localhost" && host !== "127.0.0.1") req.headers["x-forwarded-proto"] = "https";
+}
+
 const server = http.createServer((req, res) => {
+  markHttps(req);
   const url = new URL(req.url, "http://localhost");
   if (url.searchParams.get("k") === KEY) {
     res.writeHead(302, {
@@ -43,6 +50,7 @@ const server = http.createServer((req, res) => {
 });
 
 server.on("upgrade", (req, socket, head) => {
+  markHttps(req);
   if (!hasKey(req)) {
     socket.destroy();
     return;
