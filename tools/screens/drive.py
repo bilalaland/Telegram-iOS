@@ -9,6 +9,7 @@ accessibility tree and a screenshot, so the flow can be adjusted from a run's ar
 """
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -33,7 +34,40 @@ class Sim:
         return r
 
     def axe(self, *args, check=True):
-        return self.run("axe", *args, "--udid", self.udid, check=check)
+        """Run an AXe command. If AXe could not confirm a touch was released, it blocks all further input
+        ("quarantine") until its record file is deleted; we clear it and carry on. The interrupted input is
+        not repeated: the steps check the screen they expect next instead."""
+        try:
+            r = self.run("axe", *args, "--udid", self.udid, timeout=90)
+        except subprocess.TimeoutExpired:
+            print(f"  (axe {args[0]} timed out)")
+            return subprocess.CompletedProcess(args, 1, "", "timeout")
+        text = (r.stderr or "") + (r.stdout or "")
+        if "quarantine" in text.lower() or "Input stopped" in text:
+            for path in re.findall(r"(/\S+?\.quarantine\.json)", text):
+                try:
+                    os.remove(path)
+                    print(f"  (cleared AXe input block: {os.path.basename(path)})")
+                except OSError:
+                    pass
+            self.clear_quarantine()
+            time.sleep(1.5)
+            return r
+        if check and r.returncode != 0:
+            raise RuntimeError(f"axe {' '.join(args)}: {text.strip()[:300]}")
+        return r
+
+    def clear_quarantine(self):
+        tmp = os.environ.get("TMPDIR", "/tmp")
+        for root, _dirs, files in os.walk(tmp):
+            if "axe-hid" not in root:
+                continue
+            for name in files:
+                if name.endswith(".quarantine.json"):
+                    try:
+                        os.remove(os.path.join(root, name))
+                    except OSError:
+                        pass
 
     def tree(self):
         r = self.axe("describe-ui", check=False)
@@ -170,7 +204,11 @@ def main():
     def welcome():
         s.wait("Start Messaging", timeout=40)
         s.snap("00 Login", "01 Welcome")
-        s.tap("Start Messaging")
+        for _ in range(3):
+            s.tap("Start Messaging", timeout=5, optional=True)
+            time.sleep(2.5)
+            if not s.find("Start Messaging"):
+                break
     s.step("welcome", welcome)
 
     def phone_entry():
