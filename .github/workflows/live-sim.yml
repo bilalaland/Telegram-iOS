@@ -77,8 +77,8 @@ jobs:
       - name: Serve the preview and open the tunnel
         run: |
           cd tools/live
-          npx serve-sim --detach
           LIVE_KEY=$(openssl rand -hex 24)
+          npx serve-sim --detach --auth-token "$LIVE_KEY"
           LIVE_KEY="$LIVE_KEY" nohup node server.mjs > server.log 2>&1 &
           sleep 3
           URL=$(bash tunnel.sh tunnel.log) || exit 1

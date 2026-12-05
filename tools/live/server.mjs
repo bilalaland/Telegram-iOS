@@ -10,7 +10,8 @@ if (!KEY || KEY.length < 16) {
   process.exit(1);
 }
 
-const sim = simMiddleware({ basePath: "/.sim", proxyHelpers: true });
+// serve-sim refuses remote clients without its own token; the helper was started with the same one.
+const sim = simMiddleware({ basePath: "/.sim", proxyHelpers: true, authToken: KEY });
 
 function hasKey(req) {
   const cookies = Object.fromEntries(
@@ -23,10 +24,11 @@ function hasKey(req) {
 function markHttps(req) {
   const host = (req.headers.host || "").split(":")[0];
   if (host !== "localhost" && host !== "127.0.0.1") req.headers["x-forwarded-proto"] = "https";
+  // Our own key check has passed by the time this matters; hand serve-sim its token.
+  req.headers.authorization = `Bearer ${KEY}`;
 }
 
 const server = http.createServer((req, res) => {
-  markHttps(req);
   const url = new URL(req.url, "http://localhost");
   if (url.searchParams.get("k") === KEY) {
     res.writeHead(302, {
@@ -39,6 +41,7 @@ const server = http.createServer((req, res) => {
     res.writeHead(403, { "Content-Type": "text/plain; charset=utf-8" });
     return res.end("Forbidden");
   }
+  markHttps(req);
   if (url.pathname === "/") {
     res.writeHead(302, { Location: "/.sim" });
     return res.end();
@@ -50,11 +53,11 @@ const server = http.createServer((req, res) => {
 });
 
 server.on("upgrade", (req, socket, head) => {
-  markHttps(req);
   if (!hasKey(req)) {
     socket.destroy();
     return;
   }
+  markHttps(req);
   sim.handleUpgrade(req, socket, head);
 });
 
