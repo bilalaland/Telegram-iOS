@@ -10,13 +10,43 @@ on:
         description: 'Simulator build run id (empty = latest successful)'
         required: false
         default: ''
+      seed_only:
+        description: 'Only create the mock chats (quick check, no screenshots)'
+        type: boolean
+        default: false
 
 permissions:
   actions: read
   contents: read
 
 jobs:
+  seed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      phone: ${{ steps.seed.outputs.phone }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tools/screens
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - run: pip install -r tools/screens/requirements.txt
+
+      - name: Seed mock chats
+        id: seed
+        working-directory: tools/screens
+        env:
+          TG_API_ID: ${{ secrets.TG_API_ID }}
+          TG_API_HASH: ${{ secrets.TG_API_HASH }}
+        run: python -u seed.py
+
   screens:
+    needs: seed
+    if: ${{ !inputs.seed_only }}
     runs-on: xcode-27
     timeout-minutes: 90
 
@@ -51,15 +81,7 @@ jobs:
       - name: Tools
         run: |
           brew install cameroncooke/axe/axe
-          pip install -r tools/screens/requirements.txt
           axe --version || true
-
-      - name: Seed mock chats
-        working-directory: tools/screens
-        env:
-          TG_API_ID: ${{ secrets.TG_API_ID }}
-          TG_API_HASH: ${{ secrets.TG_API_HASH }}
-        run: python -u seed.py
 
       - name: Start the simulator
         id: sim
@@ -83,9 +105,7 @@ jobs:
         working-directory: tools/screens
         env:
           TG_BUNDLE: ${{ steps.sim.outputs.bundle }}
-        run: |
-          PHONE=$(python -c "import json;print(json.load(open('seed-output.json'))['phone'])")
-          python -u drive.py "${{ steps.sim.outputs.udid }}" "$PHONE" 22222 "$GITHUB_WORKSPACE/screens"
+        run: python -u drive.py "${{ steps.sim.outputs.udid }}" "${{ needs.seed.outputs.phone }}" 22222 "$GITHUB_WORKSPACE/screens"
 
       - uses: actions/upload-artifact@v4
         if: always()

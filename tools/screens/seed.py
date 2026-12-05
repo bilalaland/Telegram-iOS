@@ -87,18 +87,42 @@ class Seeder:
     async def login_all(self):
         for key, (offset, first, last, _bio, _photo) in content.ACCOUNTS.items():
             phone = phone_for(self.base, offset)
-            client = TelegramClient(StringSession(), self.api_id, self.api_hash)
+            client = TelegramClient(StringSession(), self.api_id, self.api_hash,
+                                    device_model="Screens Seeder", system_version="1.0", app_version="1.0")
             client.session.set_dc(*TEST_DC)
-            for _ in range(3):
-                try:
-                    await client.start(phone=phone, code_callback=lambda: LOGIN_CODE, first_name=first, last_name=last)
-                    break
-                except errors.FloodWaitError as e:
-                    print(f"  … login {key}: flood wait {e.seconds}s")
-                    await asyncio.sleep(e.seconds + 1)
+            await self.login(client, key, phone, first, last)
             me = await client.get_me()
             print(f"✓ {key}: +{phone} (id {me.id})")
             self.clients[key] = client
+
+    async def login(self, client, key, phone, first, last):
+        """Sign in or sign up with the test code, printing what the server says at each step."""
+        await client.connect()
+        if await client.is_user_authorized():
+            return
+        for attempt in range(3):
+            try:
+                sent = await client.send_code_request(phone)
+                print(f"  {key}: code sent as {type(sent.type).__name__}"
+                      f"{' (length %s)' % getattr(sent.type, 'length', '') if hasattr(sent.type, 'length') else ''},"
+                      f" next {type(sent.next_type).__name__ if sent.next_type else None}")
+                code = LOGIN_CODE
+                if getattr(sent.type, "length", None) and sent.type.length != len(LOGIN_CODE):
+                    code = phone[5] * sent.type.length
+                try:
+                    result = await client.sign_in(phone, code=code, phone_code_hash=sent.phone_code_hash)
+                except errors.PhoneNumberUnoccupiedError:
+                    result = None
+                if result is None or isinstance(result, types.auth.AuthorizationSignUpRequired):
+                    await client.sign_up(code, first, last, phone=phone, phone_code_hash=sent.phone_code_hash)
+                return
+            except errors.FloodWaitError as e:
+                print(f"  … login {key}: flood wait {e.seconds}s")
+                await asyncio.sleep(e.seconds + 1)
+            except errors.RPCError as e:
+                print(f"  ! login {key} attempt {attempt + 1}: {type(e).__name__}: {e}")
+                await asyncio.sleep(3)
+        raise RuntimeError(f"could not log in {key} (+{phone})")
 
     async def setup_profiles(self):
         for key, (_offset, first, last, bio, photo) in content.ACCOUNTS.items():
@@ -249,6 +273,10 @@ async def main():
     with open("seed-output.json", "w") as f:
         json.dump({"base": base, "phone": main_phone, "code": LOGIN_CODE}, f)
     print(f"Main account: +{main_phone}, code {LOGIN_CODE}")
+    out = os.environ.get("GITHUB_OUTPUT")
+    if out:
+        with open(out, "a") as f:
+            f.write(f"phone={main_phone}\n")
     for c in seeder.clients.values():
         await c.disconnect()
 
