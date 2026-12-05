@@ -16,6 +16,7 @@ wait_for() {  # wait_for <regex> <seconds>
 
 for attempt in 1 2; do
   : > "$LOG"
+  echo "cloudflare attempt $attempt" >&2
   nohup cloudflared tunnel --no-autoupdate --url http://localhost:3000 >> "$LOG" 2>&1 &
   if wait_for 'https://[a-z0-9-]+\.trycloudflare\.com' 40; then exit 0; fi
   pkill -f cloudflared; sleep 5
@@ -24,11 +25,12 @@ done
 : > "$LOG"
 nohup ssh $SSH_OPTS -R 80:localhost:3000 nokey@localhost.run >> "$LOG" 2>&1 &
 if wait_for 'https://[a-z0-9-]+\.lhr\.life' 40; then exit 0; fi
+echo "localhost.run failed:" >&2; tail -5 "$LOG" >&2
 pkill -f "nokey@localhost.run"; sleep 2
 
 : > "$LOG"
 nohup ssh $SSH_OPTS -p 443 -R0:localhost:3000 a.pinggy.io >> "$LOG" 2>&1 &
-if wait_for 'https://[a-z0-9.-]+\.pinggy\.(link|online|io)' 40; then exit 0; fi
+if wait_for 'https://[a-z0-9-]+\.(run\.pinggy-free\.link|free\.pinggy\.net|a\.free\.pinggy\.link)' 40; then exit 0; fi
 
 echo "no tunnel came up" >&2
 cat "$LOG" >&2
