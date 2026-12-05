@@ -23,6 +23,8 @@ jobs:
   seed:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # Test servers may refuse third-party logins; the screenshots then run on a fresh, empty account.
+    continue-on-error: true
     outputs:
       phone: ${{ steps.seed.outputs.phone }}
     steps:
@@ -105,7 +107,10 @@ jobs:
         working-directory: tools/screens
         env:
           TG_BUNDLE: ${{ steps.sim.outputs.bundle }}
-        run: python -u drive.py "${{ steps.sim.outputs.udid }}" "${{ needs.seed.outputs.phone }}" 22222 "$GITHUB_WORKSPACE/screens"
+        run: |
+          PHONE="${{ needs.seed.outputs.phone }}"
+          if [ -z "$PHONE" ]; then PHONE="999662$(printf '%04d' $((RANDOM % 10000)))"; echo "No seeded account, using a fresh one: $PHONE"; fi
+          python -u drive.py "${{ steps.sim.outputs.udid }}" "$PHONE" 22222 "$GITHUB_WORKSPACE/screens"
 
       - uses: actions/upload-artifact@v4
         if: always()

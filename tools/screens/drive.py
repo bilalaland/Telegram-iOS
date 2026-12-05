@@ -194,6 +194,19 @@ def main():
         time.sleep(6)
     s.step("code", code_entry)
 
+    def sign_up():
+        # A new account asks for a name first.
+        if s.wait("Your Info", "First name", "First Name", timeout=8, contains=True):
+            s.snap("00 Login", "05 Your info", dark=False)
+            s.tap("First name", "First Name", contains=True, timeout=3, optional=True)
+            s.type("Sam")
+            if s.tap("Last name", "Last Name", contains=True, timeout=3, optional=True):
+                s.type("Carter")
+            s.tap("Continue", "Next", "Done", timeout=4, optional=True)
+            time.sleep(5)
+            s.tap("Accept", "Agree", "Continue", timeout=4, optional=True)
+    s.step("sign-up", sign_up)
+
     def chat_list():
         for _ in range(3):
             s.dismiss_alerts()
