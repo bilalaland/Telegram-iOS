@@ -1,0 +1,95 @@
+name: Reference screenshots
+
+# Seeds mock chats on Telegram's TEST servers, runs the latest simulator build, logs in with --ui-test and
+# screenshots the screens in light and dark. Needs repository secrets TG_API_ID and TG_API_HASH.
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_run:
+        description: 'Simulator build run id (empty = latest successful)'
+        required: false
+        default: ''
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  screens:
+    runs-on: xcode-27
+    timeout-minutes: 90
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tools/screens
+
+      - name: Find the simulator build
+        id: build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          RUN="${{ inputs.build_run }}"
+          if [ -z "$RUN" ]; then
+            RUN=$(gh run list -R "$GITHUB_REPOSITORY" --workflow sim-build.yml --status success -L 1 --json databaseId -q '.[0].databaseId')
+          fi
+          echo "Using build run $RUN"
+          echo "run=$RUN" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: Telegram-simulator
+          run-id: ${{ steps.build.outputs.run }}
+          github-token: ${{ github.token }}
+          path: build
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Tools
+        run: |
+          brew install cameroncooke/axe/axe
+          pip install -r tools/screens/requirements.txt
+          axe --version || true
+
+      - name: Seed mock chats
+        working-directory: tools/screens
+        env:
+          TG_API_ID: ${{ secrets.TG_API_ID }}
+          TG_API_HASH: ${{ secrets.TG_API_HASH }}
+        run: python -u seed.py
+
+      - name: Start the simulator
+        id: sim
+        run: |
+          RUNTIME=$(xcrun simctl list runtimes -j | python -c "import json,sys; r=[x for x in json.load(sys.stdin)['runtimes'] if x.get('platform')=='iOS' and x.get('isAvailable')]; r.sort(key=lambda x:[int(p) for p in x['version'].split('.')]); print(r[-1]['identifier'])")
+          DEVICE=$(xcrun simctl list devicetypes -j | python -c "import json,sys; d=[x['identifier'] for x in json.load(sys.stdin)['devicetypes'] if x['name'].startswith('iPhone') and x['name'].endswith('Pro') and 'Max' not in x['name']]; print(sorted(d)[-1])")
+          echo "runtime $RUNTIME, device $DEVICE"
+          UDID=$(xcrun simctl create "Screens" "$DEVICE" "$RUNTIME")
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl status_bar "$UDID" override --time "9:41" --dataNetwork wifi --wifiMode active --wifiBars 3 \
+            --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100
+          mkdir -p app && unzip -q build/Telegram.ipa -d app
+          BUNDLE=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' app/Payload/Telegram.app/Info.plist)
+          xcrun simctl install "$UDID" app/Payload/Telegram.app
+          xcrun simctl privacy "$UDID" grant all "$BUNDLE" || true
+          echo "udid=$UDID" >> "$GITHUB_OUTPUT"
+          echo "bundle=$BUNDLE" >> "$GITHUB_OUTPUT"
+
+      - name: Take screenshots
+        working-directory: tools/screens
+        env:
+          TG_BUNDLE: ${{ steps.sim.outputs.bundle }}
+        run: |
+          PHONE=$(python -c "import json;print(json.load(open('seed-output.json'))['phone'])")
+          python -u drive.py "${{ steps.sim.outputs.udid }}" "$PHONE" 22222 "$GITHUB_WORKSPACE/screens"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Telegram-screens
+          path: screens
+          retention-days: 30
