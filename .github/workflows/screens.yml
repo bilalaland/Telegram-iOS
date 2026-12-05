@@ -88,8 +88,7 @@ jobs:
       - name: Start the simulator
         id: sim
         run: |
-          RUNTIME=$(xcrun simctl list runtimes -j | python -c "import json,sys; r=[x for x in json.load(sys.stdin)['runtimes'] if x.get('platform')=='iOS' and x.get('isAvailable')]; r.sort(key=lambda x:[int(p) for p in x['version'].split('.')]); print(r[-1]['identifier'])")
-          DEVICE=$(xcrun simctl list devicetypes -j | python -c "import json,sys; d=[x['identifier'] for x in json.load(sys.stdin)['devicetypes'] if x['name'].startswith('iPhone') and x['name'].endswith('Pro') and 'Max' not in x['name']]; print(sorted(d)[-1])")
+          read RUNTIME DEVICE < <(python tools/screens/pick_sim.py)
           echo "runtime $RUNTIME, device $DEVICE"
           UDID=$(xcrun simctl create "Screens" "$DEVICE" "$RUNTIME")
           xcrun simctl boot "$UDID"
