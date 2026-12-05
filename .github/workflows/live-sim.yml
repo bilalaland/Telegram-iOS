@@ -1,0 +1,121 @@
+name: Live simulator
+
+# Runs the latest simulator build of Telegram on a GitHub Mac and shows the simulator in a browser through a
+# tunnel, behind a secret key. The link is encrypted with tools/live/viewer_public.pem and pushed to the
+# live-session branch, so only the holder of the matching private key can read it (this repository is public).
+
+on:
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: 'How long to keep the session open (max 330)'
+        required: false
+        default: '150'
+      build_run:
+        description: 'Simulator build run id (empty = latest successful)'
+        required: false
+        default: ''
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  live:
+    runs-on: xcode-27
+    timeout-minutes: 345
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tools
+
+      - name: Find the simulator build
+        id: build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          RUN="${{ inputs.build_run }}"
+          if [ -z "$RUN" ]; then
+            RUN=$(gh run list -R "$GITHUB_REPOSITORY" --workflow sim-build.yml --status success -L 1 --json databaseId -q '.[0].databaseId')
+          fi
+          echo "Using build run $RUN"
+          echo "run=$RUN" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: Telegram-simulator
+          run-id: ${{ steps.build.outputs.run }}
+          github-token: ${{ github.token }}
+          path: build
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Tools
+        run: |
+          brew install cloudflared
+          cd tools/live && npm install --no-audit --no-fund serve-sim
+
+      - name: Start the simulator
+        id: sim
+        run: |
+          read RUNTIME DEVICE < <(python3 tools/screens/pick_sim.py)
+          echo "runtime $RUNTIME, device $DEVICE"
+          UDID=$(xcrun simctl create "Telegram" "$DEVICE" "$RUNTIME")
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl status_bar "$UDID" override --time "9:41" --dataNetwork wifi --wifiMode active --wifiBars 3 \
+            --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100
+          mkdir -p app && unzip -q build/Telegram.ipa -d app
+          BUNDLE=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' app/Payload/Telegram.app/Info.plist)
+          xcrun simctl install "$UDID" app/Payload/Telegram.app
+          xcrun simctl launch "$UDID" "$BUNDLE"
+          echo "udid=$UDID" >> "$GITHUB_OUTPUT"
+
+      - name: Serve the preview and open the tunnel
+        run: |
+          cd tools/live
+          npx serve-sim --detach
+          LIVE_KEY=$(openssl rand -hex 24)
+          LIVE_KEY="$LIVE_KEY" nohup node server.mjs > server.log 2>&1 &
+          sleep 3
+          nohup cloudflared tunnel --no-autoupdate --url http://localhost:3000 > tunnel.log 2>&1 &
+          for i in $(seq 1 60); do
+            URL=$(grep -o 'https://[a-z0-9-]*\.trycloudflare\.com' tunnel.log | head -1)
+            [ -n "$URL" ] && break
+            sleep 2
+          done
+          [ -n "$URL" ] || { cat tunnel.log; exit 1; }
+          # Wait until the tunnel answers before publishing the link.
+          for i in $(seq 1 30); do
+            CODE=$(curl -s -o /dev/null -w '%{http_code}' "$URL/" || true)
+            [ "$CODE" = "403" ] && break
+            sleep 3
+          done
+          echo "tunnel answers: $CODE"
+          printf '%s/?k=%s\nstarted %s, open for %s minutes\n' "$URL" "$LIVE_KEY" "$(date -u +%H:%MZ)" "${{ inputs.minutes }}" \
+            | openssl pkeyutl -encrypt -pubin -inkey viewer_public.pem -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256 \
+            | base64 > /tmp/link.enc
+          mkdir /tmp/pub && cd /tmp/pub && cp /tmp/link.enc .
+          git init -q -b live-session
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add link.enc && git commit -q -m "Live session ${{ github.run_id }}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" live-session
+          echo "Link published (encrypted)."
+
+      - name: Keep the session open
+        run: |
+          END=$(( $(date +%s) + 60 * ${{ inputs.minutes }} ))
+          while [ "$(date +%s)" -lt "$END" ]; do
+            sleep 60
+            pgrep -f cloudflared > /dev/null || { echo "tunnel stopped"; tail -20 tools/live/tunnel.log; exit 1; }
+          done
+
+      - name: Logs
+        if: always()
+        run: |
+          tail -30 tools/live/server.log || true
+          tail -30 tools/live/tunnel.log || true
