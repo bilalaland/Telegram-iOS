@@ -71,6 +71,22 @@ jobs:
           restore-keys: |
             bazel-sim-
 
+      # Use your own API keys (repository secrets TG_API_ID / TG_API_HASH) when they are set, as any
+      # self-built Telegram should; otherwise keep the repository's configuration.
+      - name: Build configuration
+        env:
+          TG_API_ID: ${{ secrets.TG_API_ID }}
+          TG_API_HASH: ${{ secrets.TG_API_HASH }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          c = json.load(open("build-system/appstore-configuration.json"))
+          if os.environ.get("TG_API_ID") and os.environ.get("TG_API_HASH"):
+              c["api_id"], c["api_hash"] = os.environ["TG_API_ID"], os.environ["TG_API_HASH"]
+              print("using your own API keys")
+          json.dump(c, open(os.path.expanduser("~/build-configuration.json"), "w"))
+          PY
+
       - name: Build the app for the simulator
         # Leaves time for the cache to be saved even if the build runs long.
         timeout-minutes: 320
@@ -84,7 +100,7 @@ jobs:
             --overrideXcodeVersion \
             --cacheDir="$HOME/telegram-bazel-cache" \
             build \
-            --configurationPath=build-system/appstore-configuration.json \
+            --configurationPath=$HOME/build-configuration.json \
             --codesigningInformationPath=build-system/fake-codesigning \
             --configuration=debug_sim_arm64 \
             --buildNumber=100001 \
