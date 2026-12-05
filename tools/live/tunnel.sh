@@ -23,7 +23,7 @@ done
 
 : > "$LOG"
 nohup ssh $SSH_OPTS -R 80:localhost:3000 nokey@localhost.run >> "$LOG" 2>&1 &
-if wait_for 'https://[a-z0-9-]+\.(lhr\.life|localhost\.run)' 40; then exit 0; fi
+if wait_for 'https://[a-z0-9-]+\.lhr\.life' 40; then exit 0; fi
 pkill -f "nokey@localhost.run"; sleep 2
 
 : > "$LOG"
